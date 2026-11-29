@@ -1,297 +1,145 @@
+🇬🇧 [English version](README.md)
+
 # GeoTask
 
-GeoTask, kullanıcının doğal dilde oluşturduğu görevleri yapay zekâ ile analiz eden ve kullanıcının konumuna göre uygun mekânların yakınında hatırlatma oluşturan konum tabanlı akıllı görev yönetim uygulamasıdır.
+GeoTask, konum tabanlı akıllı bir görev yöneticisidir. Kullanıcı görevlerini doğal dilde yazar, sistem bunları yapay zekâ ile sınıflandırır ve kullanıcı göreve uygun bir mekânın yakınına geldiğinde hatırlatma oluşturur.
 
-## Projenin Amacı
+Stajım sırasında geliştirildi: backend, frontend, veritabanı ve yapay zekâ bileşenlerini ben geliştirdim.
 
-Klasik hatırlatıcı uygulamalarında kullanıcı genellikle belirli bir saat veya mekân seçmek zorundadır.
+## Fikir
 
-GeoTask'te kullanıcı yalnızca yapmak istediği işi doğal dilde yazar.
-
-Örneğin:
+Klasik hatırlatıcı uygulamalarında belirli bir saat ya da mekân seçmek gerekir. GeoTask'te kullanıcı sadece yapmak istediği işi yazar:
 
 ```text
 Arabamın motorundan ses geliyor.
 ```
 
-Sistem bu metni analiz ederek görevin `car_repair` kategorisiyle ilişkili olduğunu belirler.
+Sistem bu metni `car_repair` olarak sınıflandırır. Kullanıcı konumunu kontrol ettiğinde yakında bir oto servis varsa bildirim oluşur.
 
-Kullanıcının konumu kontrol edildiğinde yakın çevrede uygun bir oto servis bulunursa sistem kullanıcı için bildirim oluşturur.
-
-## Sistem Akışı
+## Nasıl Çalışır
 
 ```text
-Kullanıcı görev metnini girer
+Kullanıcı görevi girer
         ↓
-AI ile Analiz Et
+Yerel ML.NET modeli sınıflandırır
         ↓
-Yerel ML.NET modeli
+Güven skoru >= 0.80 ?
+   Evet ↙        ↘ Hayır
+ Yerel sonuç     Gemini API
+ kullanılır          ↓ (Gemini hata verirse)
+                 Kural tabanlı analiz
         ↓
-Güven skoru yeterli mi?
-     ↙             ↘
-   Evet            Hayır
-    ↓                ↓
-Local ML          Gemini
-     ↘             ↙
-      Mekân kategorisi
-             ↓
-      Görev kaydedilir
-             ↓
-       Konum kontrolü
-             ↓
- OpenStreetMap / Overpass
-             ↓
-  Yakındaki uygun mekân
-             ↓
-       Bildirim oluşur
-             ↓
- Onayla / Şimdi Değil
+Mekân kategorisi (örn. car_repair)
+        ↓
+Görev kaydedilir
+        ↓
+Kullanıcı konum kontrolünü başlatır
+        ↓
+OpenStreetMap / Overpass API sorgusu
+        ↓
+Yakında uygun mekân varsa bildirim
+        ↓
+Onayla / Şimdi Değil
 ```
+
+Desteklenen mekân kategorileri: `supermarket`, `pharmacy`, `clothing_store`, `car_repair`, `book_store`, `pet_store`, `hospital`, `electronics_store`, `restaurant`, `cafe`.
 
 ## Kullanılan Teknolojiler
 
-### Backend
+**Backend:** ASP.NET Core Web API (.NET 10), C#, Entity Framework Core, PostgreSQL, JWT kimlik doğrulama ve refresh token rotation, ML.NET, Gemini API, OpenStreetMap Overpass API
 
-- ASP.NET Core Web API
-- C#
-- Entity Framework Core
-- PostgreSQL
-- JWT Authentication
-- Refresh Token
-- ML.NET
-- Gemini API
-- OpenStreetMap
-- Overpass API
+**Frontend:** React, TypeScript, Vite, Material UI, Axios
 
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Material UI
-- Axios
-
-## Proje Katmanları
+## Mimari
 
 ```text
-GeoTask.API
-GeoTask.Application
-GeoTask.Domain
-GeoTask.Infrastructure
+GeoTask.API              Controller'lar, başlangıç yapılandırması
+GeoTask.Application      DTO ve interface tanımları
+GeoTask.Domain           Entity ve enum sınıfları
+GeoTask.Infrastructure   Servisler, EF Core, ML.NET modeli, migration'lar
+geotask-ui               React arayüzü
 ```
-
-### GeoTask.Domain
-
-Entity ve enum sınıflarını içerir.
-
-Başlıca entity'ler:
-
-- Kullanici
-- Gorev
-- MekanOnerisi
-- Bildirim
-- KonumKontrolu
-
-### GeoTask.Application
-
-DTO ve interface tanımlarını içerir.
-
-### GeoTask.Infrastructure
-
-Servislerin ve veritabanı işlemlerinin bulunduğu katmandır.
-
-Örnek servisler:
-
-- AuthService
-- GorevService
-- BildirimService
-- KonumService
-- HybridAiService
-- GeminiAiService
-- OverpassPlacesService
-
-### GeoTask.API
-
-Controller'ları ve uygulamanın başlangıç yapılandırmalarını içerir.
 
 ## Yapay Zekâ Sistemi
 
-GeoTask hibrit bir AI mimarisi kullanmaktadır.
+- **Yerel model:** Yaklaşık 300 cümlelik, elle kontrol edilmiş küçük bir veri setiyle eğitilmiş ML.NET metin sınıflandırıcısı (veri seti yapay zekâ desteğiyle hazırlandı, %80 eğitim / %20 test). Test doğruluğu %87,5, Log Loss 0,4114.
+- **Gemini yedeği:** Yerel modelin güven skoru 0.80'in altındaysa devreye girer.
+- **Kural tabanlı yedek:** Gemini isteği başarısız olursa kullanılır.
 
-İlk olarak lokal ML.NET modeli görev metnini sınıflandırır.
+## Konum ve Bildirimler
 
-Yerel modelin güven skoru belirlenen eşik değerinin üzerindeyse sonuç doğrudan kullanılır.
+Kullanıcının koordinatları yalnızca kullanıcı konum kontrolünü başlattığında backend'e gönderilir, sunucu konumu sürekli takip etmez. Backend, aktif görevlerin kategorilerine uygun mekânları Overpass API üzerinden sorgular.
 
-Güven skoru düşükse Gemini API yedek model olarak devreye girer.
+Public Overpass sunucularının kesintilerine karşı birden fazla sunucu, retry mekanizması, kısa süreli cache ve HTTP timeout kullanılmıştır. Aynı görev için tekrar tekrar bildirim oluşmaması için 4 saatlik spam koruması vardır.
 
-Desteklenen temel mekân kategorileri:
+Bildirim işlemleri: **Görüldü**, **Onayla** (görev tamamlanır) ve **Şimdi Değil** (bildirim reddedilir, görev aktif kalır).
 
-```text
-supermarket
-pharmacy
-clothing_store
-car_repair
-book_store
-pet_store
-hospital
-electronics_store
-restaurant
-cafe
-```
+## Kimlik Doğrulama
 
-Örnek:
+JWT access token ve refresh token rotation kullanılır. Frontend, süresi dolan token'ı Axios interceptor ile otomatik yeniler.
 
 ```text
-Arabamın motorundan ses geliyor
+POST /api/Auth/kayit      kayıt
+POST /api/Auth/giris      giriş
+POST /api/Auth/refresh    token yenileme
 ```
 
-Sonuç:
+## API Özeti
 
 ```text
-Kategori: car_repair
-Model: GeoTask-LocalML-v1
-Güven: %99
+POST /api/Gorev/analiz              görev metnini analiz et
+POST /api/Gorev                     görev oluştur
+GET  /api/Gorev                     görevleri listele
+PUT  /api/Gorev/{id}/tamamla        görevi tamamla
+PUT  /api/Gorev/{id}/iptal          görevi iptal et
+POST /api/Konum/kontrol             konum kontrolü
+GET  /api/Bildirim                  bildirimleri listele
+PUT  /api/Bildirim/{id}/goruldu     görüldü yap
+PUT  /api/Bildirim/{id}/onayla      onayla
+PUT  /api/Bildirim/{id}/reddet      şimdi değil
 ```
 
-## Konum Sistemi
+Görev durumları: Beklemede (0), Aktif (1), Tetiklendi (2), Tamamlandi (3), Iptal (4).
 
-Kullanıcının koordinatları frontend üzerinden backend'e gönderilir.
+## Kurulum
 
-Backend aktif görevlerin daha önce belirlenmiş mekân kategorilerini kullanarak OpenStreetMap / Overpass API üzerinden yakın mekânları sorgular.
+**Gereksinimler:** .NET 10 SDK, PostgreSQL, Node.js, bir Gemini API anahtarı.
 
-Uygun bir mekân bulunursa uygulama içerisinde bildirim oluşturulur.
+### 1. Veritabanı
 
-Sistem kullanıcının konumunu sürekli olarak sunucudan takip etmez. Konum kontrolü kullanıcı tarafından frontend üzerinden tetiklenir.
+`GeoTaskDb` adında bir PostgreSQL veritabanı oluştur, ardından `GeoTask.API/appsettings.json` içine kendi bilgilerini yaz:
 
-## Overpass Dayanıklılığı
-
-Public Overpass servislerinde oluşabilecek geçici kesintiler için:
-
-- Birden fazla Overpass sunucusu
-- Retry mekanizması
-- Kısa süreli cache
-- HTTP timeout kontrolü
-
-kullanılmıştır.
-
-Aynı görev için kısa süre içerisinde tekrar bildirim oluşturulmasını önlemek amacıyla 4 saatlik spam koruması bulunmaktadır.
-
-## Bildirim İşlemleri
-
-Kullanıcı oluşturulan bildirimi:
-
-- Görüldü
-- Onayla
-- Şimdi Değil
-
-seçenekleriyle yönetebilir.
-
-### Onayla
-
-Görev `Tamamlandi` durumuna geçer.
-
-### Şimdi Değil
-
-Bildirim `Reddedildi` durumuna geçer fakat görev tekrar `Aktif` kalır.
-
-## Görev Durumları
-
-```text
-Beklemede = 0
-Aktif = 1
-Tetiklendi = 2
-Tamamlandi = 3
-Iptal = 4
+```json
+"DefaultConnection": "Host=localhost;Port=5432;Database=GeoTaskDb;Username=YOUR_DB_USER;Password=YOUR_DB_PASSWORD"
 ```
 
-## Authentication
-
-Sistem JWT tabanlı kimlik doğrulama kullanmaktadır.
-
-Endpointler:
-
-```text
-POST /api/Auth/kayit
-POST /api/Auth/giris
-POST /api/Auth/refresh
-```
-
-Refresh Token Rotation uygulanmıştır.
-
-Access token süresi dolduğunda frontend Axios interceptor üzerinden otomatik olarak yeni access token almaktadır.
-
-## Temel API Endpointleri
-
-### Görev
-
-```text
-POST /api/Gorev/analiz
-POST /api/Gorev
-GET /api/Gorev
-PUT /api/Gorev/{id}/tamamla
-PUT /api/Gorev/{id}/iptal
-```
-
-### Konum
-
-```text
-POST /api/Konum/kontrol
-```
-
-### Bildirim
-
-```text
-GET /api/Bildirim
-PUT /api/Bildirim/{id}/goruldu
-PUT /api/Bildirim/{id}/onayla
-PUT /api/Bildirim/{id}/reddet
-```
-
-## Veritabanı
-
-PostgreSQL kullanılmaktadır.
-
-Varsayılan geliştirme veritabanı adı:
-
-```text
-geotask_db
-```
-
-Bağlantı bilgisi `appsettings.json` içerisindeki `DefaultConnection` alanından yapılandırılır.
-
-> Not: PostgreSQL kullanıcı adı ve şifre bilgileri geliştiricinin kendi ortamına göre düzenlenmelidir.
-
-## Backend Çalıştırma
-
-Visual Studio üzerinden:
-
-```text
-GeoTask.API
-```
-
-startup project olarak seçilir ve proje çalıştırılır.
-
-Varsayılan geliştirme API adresi:
-
-```text
-https://localhost:7021
-```
-
-Migration gerekiyorsa:
-
-```powershell
-Update-Database
-```
-
-veya .NET CLI ile:
+Migration'ları uygula:
 
 ```bash
 dotnet ef database update --project GeoTask.Infrastructure --startup-project GeoTask.API
 ```
 
-## Frontend Çalıştırma
+### 2. Gizli bilgiler
 
-Terminalde:
+Gizli bilgiler bu repoda tutulmaz. ASP.NET Core User Secrets ile tanımla:
+
+```bash
+cd GeoTask.API
+dotnet user-secrets set "Jwt:Key" "YOUR_SECRET_KEY_AT_LEAST_32_CHARACTERS"
+dotnet user-secrets set "Gemini:ApiKey" "YOUR_GEMINI_API_KEY"
+```
+
+Servisin başlaması için Gemini anahtarı tanımlı olmalıdır. Geçersiz bir anahtarla analiz, kural tabanlı yedeğe düşer.
+
+### 3. Backend'i çalıştır
+
+```bash
+dotnet run --project GeoTask.API
+```
+
+Frontend, API'nin `https://localhost:7021` adresinde çalıştığını varsayar.
+
+### 4. Frontend'i çalıştır
 
 ```bash
 cd geotask-ui
@@ -299,58 +147,8 @@ npm install
 npm run dev
 ```
 
-Frontend varsayılan olarak:
+`http://localhost:5173` adresini aç.
 
-```text
-http://localhost:5173
-```
+## Test Edilen Akışlar
 
-adresinde çalışır.
-
-## Güvenlik Notu
-
-Gemini API anahtarı ve PostgreSQL şifresi gibi gizli bilgiler repoya veya paylaşılacak proje dosyasına açık şekilde eklenmemelidir.
-
-Projeyi çalıştıracak kişi kendi API anahtarını ve veritabanı bağlantı bilgilerini yapılandırmalıdır.
-
-Gemini API anahtarı güvenlik nedeniyle proje dosyalarına dahil edilmemiştir.
-
-Anahtar ASP.NET Core User Secrets yapısı üzerinden Gemini:ApiKey adıyla tanımlanmaktadır ve secrets.json dosyası proje klasörünün dışında tutulduğu için paylaşılan ZIP dosyasına dahil olmaz.
-
-Projeyi Gemini desteğiyle çalıştırmak isteyen kişinin kendi API anahtarını User Secrets üzerinden tanımlaması gerekir.
-
-Sistem öncelikle yerel ML.NET modelini kullanır. Gemini yalnızca yerel modelin güven skoru düşük olduğunda fallback olarak devreye girer.
-
-## Gerçekleştirilen Testler
-
-Projede aşağıdaki akışlar test edilmiştir:
-
-- Kullanıcı kayıt
-- Kullanıcı giriş
-- Logout / Login
-- JWT Authentication
-- Refresh Token
-- Refresh Token Rotation
-- Local ML sınıflandırması
-- Gemini fallback
-- AI analiz ekranı
-- Görev oluşturma
-- Görev tamamlama
-- Görev iptal etme
-- Konum kontrolü
-- Overpass API sorguları
-- Retry mekanizması
-- Cache mekanizması
-- Bildirim oluşturma
-- Bildirimi görüldü yapma
-- Bildirimi onaylama
-- Bildirimi reddetme
-- Dashboard sayaçlarının güncellenmesi
-- Boş görev kontrolü
-- Konum izni hata kontrolü
-
-## Projenin Genel Özeti
-
-GeoTask, doğal dil işleme, makine öğrenmesi ve konum servislerini bir araya getirerek kullanıcının günlük görevlerini bulunduğu konuma göre hatırlatmayı amaçlayan bir uygulamadır.
-
-Sistem görev metnini AI ile analiz eder, uygun gerçek dünya mekân kategorisini belirler ve kullanıcının konumu bu kategorideki bir mekâna yaklaştığında uygulama içerisinde bildirim oluşturur.
+Kayıt, giriş ve çıkış, JWT ve refresh token rotation, yerel ML sınıflandırması, Gemini yedeği, görev oluşturma/tamamlama/iptal, konum kontrolü, Overpass retry ve cache, bildirim oluşturma/görüldü/onay/ret, dashboard sayaçları, boş görev kontrolü ve konum izni hatası.
