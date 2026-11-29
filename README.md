@@ -4,7 +4,7 @@
 
 GeoTask is a location-based smart task manager. Users write tasks in natural language, the system classifies them with AI, and a reminder is created when the user is near a place that fits the task.
 
-Built during my internship at Taletro (July-August 2026): backend, frontend, database and AI components were developed by me.
+Developed during my internship: backend, frontend, database and AI components were all built by me.
 
 ## Idea
 
