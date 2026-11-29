@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="GeoTask.API/GeoTask.API.csproj" />
+  <Project Path="GeoTask.Application/GeoTask.Application.csproj" />
+  <Project Path="GeoTask.Domain/GeoTask.Domain.csproj" />
+  <Project Path="GeoTask.Infrastructure/GeoTask.Infrastructure.csproj" />
+</Solution>
