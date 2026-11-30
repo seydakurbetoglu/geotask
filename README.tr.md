@@ -16,6 +16,17 @@ Arabamın motorundan ses geliyor.
 
 Sistem bu metni `car_repair` olarak sınıflandırır. Kullanıcı konumunu kontrol ettiğinde yakında bir oto servis varsa bildirim oluşur.
 
+## Ekran Görüntüleri
+
+<p align="center">
+  <img src="screenshots/dashboard.png" width="48%" alt="Dashboard">
+  <img src="screenshots/ai-analysis.png" width="48%" alt="AI görev analizi">
+</p>
+<p align="center">
+  <img src="screenshots/tasks.png" width="48%" alt="Görev listesi">
+  <img src="screenshots/notifications.png" width="48%" alt="Bildirimler">
+</p>
+
 ## Nasıl Çalışır
 
 ```text
@@ -68,7 +79,7 @@ geotask-ui               React arayüzü
 
 ## Konum ve Bildirimler
 
-Kullanıcının koordinatları yalnızca kullanıcı konum kontrolünü başlattığında backend'e gönderilir, sunucu konumu sürekli takip etmez. Backend, aktif görevlerin kategorilerine uygun mekânları Overpass API üzerinden sorgular.
+Kullanıcının koordinatları yalnızca kullanıcı konum kontrolünü başlattığında backend'e gönderilir, sunucu konumu sürekli takip etmez. Backend, aktif görevlerin kategorilerine uygun mekânları Overpass API üzerinden sorgular.Arama yarıçapı dinamiktir: backend, maksimum mesafeye kadar tek seferde sorgu yapar, sonra yarıçapı kademeli genişletir (yapay zekânın önerdiği yarıçap, ardından 1, 2 ve 3 km) ve ilk eşleşme bulunan yarıçapta durur. Kullanıcı başına en fazla 20 aktif görev oluşturulabilir.
 
 Public Overpass sunucularının kesintilerine karşı birden fazla sunucu, retry mekanizması, kısa süreli cache ve HTTP timeout kullanılmıştır. Aynı görev için tekrar tekrar bildirim oluşmaması için 4 saatlik spam koruması vardır.
 
