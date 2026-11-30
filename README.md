@@ -16,6 +16,17 @@ My car is making a noise from the engine.
 
 The system classifies this as `car_repair`. When you check your location and a car repair shop is nearby, you get a notification.
 
+## Screenshots
+
+<p align="center">
+  <img src="screenshots/dashboard.png" width="48%" alt="Dashboard">
+  <img src="screenshots/ai-analysis.png" width="48%" alt="AI task analysis">
+</p>
+<p align="center">
+  <img src="screenshots/tasks.png" width="48%" alt="Task list">
+  <img src="screenshots/notifications.png" width="48%" alt="Notifications">
+</p>
+
 ## How It Works
 
 ```text
@@ -68,7 +79,7 @@ geotask-ui               React frontend
 
 ## Location and Notifications
 
-The frontend sends the user's coordinates to the backend only when the user triggers a location check; the server does not track location continuously. The backend queries the Overpass API for places matching the categories of active tasks.
+The frontend sends the user's coordinates to the backend only when the user triggers a location check; the server does not track location continuously. The backend queries the Overpass API for places matching the categories of active tasks.The search radius is dynamic: the backend queries once up to a maximum distance and then widens the radius step by step (the AI's suggested radius, then 1 km, 2 km and 3 km), stopping at the first radius that has a match. Each user can have at most 20 active tasks.
 
 Reliability features for public Overpass servers: multiple servers, retries, short-lived cache and HTTP timeouts. A 4-hour spam protection prevents repeated notifications for the same task.
 
