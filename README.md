@@ -79,7 +79,7 @@ geotask-ui               React frontend
 
 ## Location and Notifications
 
-The frontend sends the user's coordinates to the backend only when the user triggers a location check; the server does not track location continuously. The backend queries the Overpass API for places matching the categories of active tasks.The search radius is dynamic: the backend queries once up to a maximum distance and then widens the radius step by step (the AI's suggested radius, then 1 km, 2 km and 3 km), stopping at the first radius that has a match. Each user can have at most 20 active tasks.
+The frontend sends the user's coordinates to the backend only when the user triggers a location check; the server does not track location continuously. The backend queries the Overpass API for places matching the categories of active tasks. The search radius is dynamic: the backend queries once up to a maximum distance and then widens the radius step by step (the AI's suggested radius, then 1 km, 2 km and 3 km), stopping at the first radius that has a match. Each user can have at most 20 active tasks.
 
 Reliability features for public Overpass servers: multiple servers, retries, short-lived cache and HTTP timeouts. A 4-hour spam protection prevents repeated notifications for the same task.
 
